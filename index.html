@@ -630,21 +630,26 @@ function rotTo(a, b){ // column-major mat3 rotating unit a onto unit b
   return [x*x*k + c, y*x*k + z, z*x*k - y,  x*y*k - z, y*y*k + c, z*y*k + x,  x*z*k + y, y*z*k - x, z*z*k + c]; }
 const m3v = (M, p) => [M[0]*p[0] + M[3]*p[1] + M[6]*p[2], M[1]*p[0] + M[4]*p[1] + M[7]*p[2], M[2]*p[0] + M[5]*p[1] + M[8]*p[2]];
 const m3m = (A, B) => { const o = new Array(9); for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) o[c*3+r] = A[r]*B[c*3] + A[3+r]*B[c*3+1] + A[6+r]*B[c*3+2]; return o; };
+const EYE_WAIT = 1600, EYE_TURN = 750;   // ms the view must stay still before the eyes move, and how long the turn takes
+function slerpDir(a, b, t){ const c = Math.max(-1, Math.min(1, V3.dot(a, b))), w = Math.acos(c); if (w < 1e-4) return b.slice(); const s = Math.sin(w);
+  return V3.norm(V3.add(V3.mul(a, Math.sin((1 - t)*w)/s), V3.mul(b, Math.sin(t*w)/s))); }
+function eyeTick(){ dirty = true; }
 function eyeUpdate(){
   const now = performance.now(), cam = eye();
   for (const id in (EXTRA.eyes || {})){ const m = meshes[id]; const E = EXTRA.eyes[id]; let st = EYE[id];
-    if (!m || !m.vis){ if (st) delete EYE[id]; continue; }
+    if (!m || !m.vis){ if (st){ clearTimeout(st.tm); delete EYE[id]; } continue; }
     const rest = [0, 0, 1], c = V3.add(E.c, m.off || [0,0,0]);
-    if (!st){ st = EYE[id] = {cur: rest.slice(), tgt: rest.slice(), born: now, moved: now, cam: cam.slice(), t: now}; }
-    if (V3.len(V3.sub(cam, st.cam)) > 0.02){ st.moved = now; st.cam = cam.slice(); }
-    let want = V3.norm(V3.sub(cam, c)); if (V3.dot(want, rest) < Math.cos(62*Math.PI/180)) want = rest;   // outside the skull's field of view: stare ahead
-    const ready = now - st.born > 1400 && now - st.moved > 550;
-    if (ready) st.tgt = want; else if (!st._tm){ st._tm = setTimeout(() => { st._tm = 0; dirty = true; }, 120); }
-    const dt = Math.min(0.05, (now - st.t)/1000); st.t = now;
-    const ang = Math.acos(Math.max(-1, Math.min(1, V3.dot(st.cur, st.tgt))));
-    if (ang > 1e-3){ const step = Math.min(ang, dt*9 + 0.004), ax = V3.norm(V3.cross(st.cur, st.tgt)); const R = rotTo(st.cur, st.tgt);
-      // slerp cur toward tgt by `step`
-      const s = Math.sin(step), co = Math.cos(step), p = st.cur; st.cur = V3.norm(V3.add(V3.add(V3.mul(p, co), V3.mul(V3.cross(ax, p), s)), V3.mul(ax, V3.dot(ax, p)*(1 - co)))); dirty = true; }
+    if (!st) st = EYE[id] = {cur: rest.slice(), from: null, to: null, t0: 0, still: now, cam: cam.slice(), tm: 0};
+    if (V3.len(V3.sub(cam, st.cam)) > 0.05){ st.still = now; st.cam = cam.slice(); }     // the viewer moved: restart the wait
+    if (st.to){   // mid-turn: ease toward the target chosen when the turn began
+      const u = Math.min(1, (now - st.t0)/EYE_TURN), e = u*u*(3 - 2*u); st.cur = slerpDir(st.from, st.to, e);
+      if (u >= 1){ st.cur = st.to; st.to = null; } else requestAnimationFrame(eyeTick); }
+    else {
+      let want = V3.norm(V3.sub(cam, c)); if (V3.dot(want, rest) < Math.cos(62*Math.PI/180)) want = rest;   // beyond the skull's peripheral vision: stare ahead
+      const off = Math.acos(Math.max(-1, Math.min(1, V3.dot(want, st.cur))));
+      if (off > 0.03){ const wait = EYE_WAIT - (now - st.still);
+        if (wait <= 0){ st.from = st.cur.slice(); st.to = want; st.t0 = now; requestAnimationFrame(eyeTick); }
+        else { clearTimeout(st.tm); st.tm = setTimeout(eyeTick, wait + 20); } } }
     st.R = rotTo(rest, st.cur); m.R = st.R; m.piv = c; }
 }
 function drawEyes(vp, view){
