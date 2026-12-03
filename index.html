@@ -660,7 +660,7 @@ function drawEyes(vp, view){
     gl.disable(gl.BLEND); gl.depthMask(true);
     // accommodation on eye contact: pupils constrict quickly, hold, then slowly relax
     let k = 1; if (st.acc){ const a = performance.now() - st.acc, e = x => x*x*(3 - 2*x);
-      const p = a < 350 ? e(a/350) : a < 1000 ? 1 : a < 2600 ? 1 - e((a - 1000)/1600) : 0; k = 1 - 0.5*p; if (a < 2600) requestAnimationFrame(eyeTick); else st.acc = 0; }
+      const p = a < 350 ? e(a/350) : a < 1000 ? 1 : a < 2600 ? 1 - e((a - 1000)/1600) : 0; k = 1 - 0.32*p; if (a < 2600) requestAnimationFrame(eyeTick); else st.acc = 0; }
     const rz = th => [Math.cos(th), Math.sin(th), 0, -Math.sin(th), Math.cos(th), 0, 0, 0, 1];
     const blob = (th, rho, z, sc, col) => { const M = m3m(st.R, m3m(rz(th), [sc[0]/0.8,0,0, 0,sc[1]/0.8,0, 0,0,sc[2]/0.8])); gl.uniformMatrix3fv(uni(P_FLAT,'rot'), false, M);
       gl.uniform3fv(uni(P_FLAT,'off'), V3.add(c, m3v(st.R, [-Math.sin(th)*rho, Math.cos(th)*rho, z]))); gl.uniform1f(uni(P_FLAT,'scl'), 1); gl.uniform3fv(uni(P_FLAT,'col'), col.map(x => x/255)); gl.uniform1f(uni(P_FLAT,'op'), 1); gl.drawElements(gl.TRIANGLES, markerGeom.n, gl.UNSIGNED_INT, 0); };
@@ -670,11 +670,11 @@ function drawEyes(vp, view){
     part(r - 1.35, [5.95, 5.95, 0.6], [52, 36, 24], 1);          // dark limbal ring peeking out around the iris
     part(IZ, [IR, IR, IH], [112, 78, 46], 1);                    // iris stroma (inferred, brown)
     for (let n = 0; n < 44; n++){ const th = n/44*2*Math.PI + hsh(n)*0.08, v = hsh(n + 50), col = v < 0.35 ? [74, 48, 28] : v < 0.7 ? [146, 104, 62] : [176, 132, 82];   // radial striations
-      const w = 0.12 + hsh(n + 90)*0.12; blob(th, 4.3, surf(4.3) - 0.02, [w, 1.15, 0.12], col); blob(th + 0.03, 3.05, surf(3.05) - 0.02, [w*0.8, 0.75, 0.12], col.map(x => Math.min(255, x + 12))); }
-    for (let n = 0; n < 26; n++){ const th = n/26*2*Math.PI + hsh(n + 200)*0.1; blob(th, 2.55 + hsh(n + 230)*0.25, surf(2.6) + 0.01, [0.42, 0.28, 0.1], [182, 140, 88]); }   // collarette
-    for (let n = 0; n < 10; n++){ const th = hsh(n + 300)*2*Math.PI, rho = 3.4 + hsh(n + 330)*1.4; blob(th, rho, surf(rho), [0.32, 0.5, 0.1], [62, 40, 24]); }   // crypts
-    part(r - 0.3, [1.9*k + 0.32, 1.9*k + 0.32, 0.5], [46, 28, 18], 1);   // pupillary ruff
-    part(r - 0.27, [1.9*k, 1.9*k, 0.55], [6, 5, 5], 1);                  // pupil
+      const w = 0.12 + hsh(n + 90)*0.12; blob(th, 4.75, surf(4.75) - 0.02, [w, 0.85, 0.12], col); blob(th + 0.03, 3.85, surf(3.85) - 0.02, [w*0.8, 0.5, 0.12], col.map(x => Math.min(255, x + 12))); }
+    for (let n = 0; n < 26; n++){ const th = n/26*2*Math.PI + hsh(n + 200)*0.1; blob(th, 3.35 + hsh(n + 230)*0.2, surf(3.4) + 0.01, [0.5, 0.26, 0.1], [182, 140, 88]); }   // collarette
+    for (let n = 0; n < 10; n++){ const th = hsh(n + 300)*2*Math.PI, rho = 4.0 + hsh(n + 330)*1.0; blob(th, rho, surf(rho), [0.32, 0.5, 0.1], [62, 40, 24]); }   // crypts
+    part(r - 0.24, [2.6*k + 0.42, 2.6*k + 0.42, 0.5], [96, 54, 28], 1);   // pupillary ruff
+    part(r - 0.24, [2.6*k, 2.6*k, 0.58], [6, 5, 5], 1);                  // pupil
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     part(r - 0.35, [6.0, 6.0, 2.15], [225, 238, 250], 0.22);  // cornea: clear cap, ~1.8 mm proud of the sclera
     gl.disable(gl.BLEND); gl.depthMask(true); }
